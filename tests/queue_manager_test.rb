@@ -454,7 +454,7 @@ class QueueManagerTest < Minitest::Test
     assert_equal "empty",
                  result[:match][:status]
 
-    refute result[:match][:ready]
+    assert result[:match][:ready]
 
     @startgg.sets = [
       make_set("a")
@@ -466,6 +466,85 @@ class QueueManagerTest < Minitest::Test
 
     assert_equal "a",
                  result[:match][:id]
+  end
+
+  def test_empty_queue_preserves_manual_scoreboard
+    original = @firebase.get(SCOREBOARD_PATH)
+
+    original["players"][0]["playerName"] = "Player One"
+    original["players"][1]["playerName"] = "Player Two"
+    original["players"][0]["score"] = 2
+
+    @firebase.put(SCOREBOARD_PATH, original)
+
+    result = @manager.refresh
+
+    assert_equal "empty", result[:match][:status]
+    assert result[:match][:ready]
+    assert_equal original["players"], result[:players]
+    assert_equal "sf6", result[:game][:id]
+    assert_equal "Pools", result[:game][:round]
+
+    restarted = build_manager
+    result = restarted.refresh
+
+    assert result[:match][:ready]
+    assert_equal 2, result[:players][0]["score"]
+  end
+
+  def test_empty_queue_allows_manual_controls
+    @manager.refresh
+
+    @scoreboard.increment_score("p1")
+    @scoreboard.increment_score("p1")
+    @scoreboard.decrement_score("p1")
+    @scoreboard.toggle_losers("p1")
+    @scoreboard.swap_sides
+
+    result = @manager.refresh
+
+    assert_equal "empty", result[:match][:status]
+    assert result[:match][:ready]
+    assert_equal 1, result[:players][1]["score"]
+    assert result[:players][1]["isLosersBracket"]
+
+    result = @scoreboard.clear_scores
+
+    assert_equal 0, result[:players][0]["score"]
+    assert_equal 0, result[:players][1]["score"]
+  end
+
+  def test_empty_queue_rejects_result_submission
+    @manager.refresh
+
+    @scoreboard.increment_score("p1")
+
+    error = assert_raises(ApiError) do
+      @manager.submit(expected_set_id: "nonexistent")
+    end
+
+    assert_equal "no_active_match", error.code
+  end
+
+  def test_queued_match_replaces_manual_scoreboard
+    @manager.refresh
+
+    @scoreboard.increment_score("p1")
+    @scoreboard.increment_score("p1")
+
+    @startgg.sets = [make_set("a")]
+
+    result = @manager.refresh
+
+    assert_equal "playing", result[:match][:status]
+    assert_equal "a", result[:match][:id]
+    assert result[:match][:ready]
+
+    assert_equal "Player A",
+                 result[:players][0]["playerName"]
+
+    assert_equal 0, result[:players][0]["score"]
+    assert_equal 0, result[:players][1]["score"]
   end
 
   def test_preserves_commentators

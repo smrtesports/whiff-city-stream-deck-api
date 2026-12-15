@@ -43,6 +43,11 @@ class ScoreboardServiceTest < Minitest::Test
   SCOREBOARD_PATH = "/scoreboards/test-scoreboard"
 
   def setup
+    @previous_queue_enabled =
+      ENV["STARTGG_QUEUE_ENABLED"]
+
+    ENV["STARTGG_QUEUE_ENABLED"] = "false"
+
     @previous_scoreboard_id =
       ENV["WHIFF_CITY_SCOREBOARD_ID"]
 
@@ -101,6 +106,13 @@ class ScoreboardServiceTest < Minitest::Test
   end
 
   def teardown
+    if @previous_queue_enabled.nil?
+      ENV.delete("STARTGG_QUEUE_ENABLED")
+    else
+      ENV["STARTGG_QUEUE_ENABLED"] =
+        @previous_queue_enabled
+    end
+
     if @previous_scoreboard_id.nil?
       ENV.delete("WHIFF_CITY_SCOREBOARD_ID")
     else

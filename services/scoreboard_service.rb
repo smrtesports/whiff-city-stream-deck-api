@@ -190,13 +190,23 @@ class ScoreboardService
 
     manager = scoreboard["queueManager"]
 
-    manager.is_a?(Hash) &&
-      manager["status"] == "playing" &&
-      !manager["currentSetId"].to_s.empty? &&
+    return false unless manager.is_a?(Hash)
+
+    return false unless
       manager["tournamentUrl"] ==
         scoreboard["startGGUri"].to_s.strip &&
       manager["streamName"] ==
         scoreboard["streamUrl"].to_s.strip
+
+    case manager["status"]
+    when "empty"
+      manager["currentSetId"].to_s.empty? &&
+        !scoreboard["grandFinalResetContext"].is_a?(Hash)
+    when "playing"
+      !manager["currentSetId"].to_s.empty?
+    else
+      false
+    end
   end
 
   def validate_match_available!(scoreboard)

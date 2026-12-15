@@ -687,7 +687,9 @@ module StartGG
           )
         end
 
-        if !same_tournament && has_scores?(current)
+        if !same_tournament &&
+           manager["status"] != "empty" &&
+           has_scores?(current)
           raise ApiError.new(
             "Clear existing scores before " \
             "initializing automatic queue management",
