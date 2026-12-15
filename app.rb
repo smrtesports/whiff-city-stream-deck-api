@@ -253,8 +253,7 @@ class WhiffCityAPI < Sinatra::Base
 
   rescue ApiError, ArgumentError => error
     warn(
-      "Real-time service unavailable: " \
-      error.message
+      "Real-time service unavailable: #{error.message}"
     )
   end
 
@@ -297,8 +296,7 @@ class WhiffCityAPI < Sinatra::Base
 
   rescue ApiError, ArgumentError => error
     warn(
-      "Start.gg queue manager unavailable: " \
-      error.message
+      "Start.gg queue manager unavailable: #{error.message}"
     )
   end
 
