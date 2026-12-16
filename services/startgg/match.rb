@@ -152,11 +152,20 @@ module StartGG
         )
       end
 
-      participant = Array(
+      participants = Array(
         entrant_data["participants"]
-      ).first || {}
+      )
+
+      participant = participants.first || {}
 
       user = participant["user"] || {}
+
+      location = if participants.length == 1 &&
+                    user["location"].is_a?(Hash)
+        user["location"]
+      else
+        {}
+      end
 
       twitter = Array(
         user["authorizations"]
@@ -191,6 +200,9 @@ module StartGG
 
         "pronouns" =>
           user["genderPronoun"] || "",
+
+        "country" => location["country"].to_s,
+        "state" => location["state"].to_s,
 
         "teammates" => []
       }

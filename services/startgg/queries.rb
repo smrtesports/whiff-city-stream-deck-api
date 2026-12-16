@@ -46,6 +46,10 @@ module StartGG
                 }
 
                 genderPronoun
+                location {
+                  country
+                  state
+                }
               }
             }
           }
